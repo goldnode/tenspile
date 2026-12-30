@@ -1,0 +1,28 @@
+# How the release workflow builds the program for each platform: maturin's `bin` bindings make a wheel holding the
+# compiled binary (on Linux in a manylinux container, so that it runs on old glibc), from which the release archive
+# takes the binary. The wheel is not published: tenspile on PyPI is the Python package, tenspile-python (.github/workflows/release.yml).
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "tenspile"
+dynamic = ["version"]
+description = "Makes GGUF model files from Hugging Face models by recipe."
+readme = "README.md"
+requires-python = ">=3.8"
+license = "MIT OR Apache-2.0"
+# THIRD-PARTY-LICENSES.txt: the notices of the Rust crates compiled into the binary (tests/third_party.rs).
+license-files = ["LICENSE-MIT", "LICENSE-APACHE", "THIRD-PARTY-LICENSES.txt"]
+keywords = ["gguf", "quantization", "llm", "safetensors", "converter"]
+classifiers = [
+    "Environment :: Console",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Repository = "https://github.com/goldnode/tenspile"
+
+[tool.maturin]
+bindings = "bin"

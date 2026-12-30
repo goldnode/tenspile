@@ -1,0 +1,31 @@
+[package]
+name = "tenspile"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Makes GGUF model files from Hugging Face models, with each tensor's number format chosen by a recipe."
+license = "MIT OR Apache-2.0"
+authors = ["Nick Reynolds (goldnode)"]
+repository = "https://github.com/goldnode/tenspile"
+keywords = ["gguf", "quantization", "llm", "safetensors", "converter"]
+categories = ["command-line-utilities", "science"]
+readme = "README.md"
+exclude = ["/pyproject.toml", "/tools"]
+
+[dependencies]
+# The converter, the recipes and the importance matrix files (its convert module), and downloads from Hugging Face (hub).
+tenslib = { version = "0.6.4", features = ["hub"] }
+# The command line.
+clap = { version = "4", features = ["derive", "wrap_help"] }
+
+[dev-dependencies]
+# What cargo metadata prints (tests/third_party.rs).
+serde_json = "1"
+
+[lints.rust]
+missing_docs = "deny"
+unsafe_code = "forbid"
+
+[lints.clippy]
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
