@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- **A line in a recipe that matches nothing in the model is pointed out.** Before, a name typed wrong was ignored, and that part of the model
+  got the default format.
+- There are packages for apt, dnf and zypper at [packages.goldnode.org](https://packages.goldnode.org/).
+
 ## 0.1.0
 
 The first release. tenspile makes GGUF files from the original models on Hugging Face, with the number format of each tensor chosen by

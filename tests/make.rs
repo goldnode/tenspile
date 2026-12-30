@@ -11,7 +11,7 @@ fn tenspile(arguments: &[&str]) -> Output {
 }
 
 /// What it wrote to standard output, and to standard error.
-fn text(o: &Output) -> (String, String) {
+fn text_of(o: &Output) -> (String, String) {
     (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
 }
 
@@ -103,7 +103,7 @@ fn a_recipe_makes_the_file_its_plan_says() {
     std::fs::write(&recipe, "# a mix\ndefault = Q6_K\ntoken_embd = Q8_0\nattn_v @ 0 = Q5_K\n").unwrap();
 
     let planned = tenspile(&["plan", &recipe, &model]);
-    let (said, complaints) = text(&planned);
+    let (said, complaints) = text_of(&planned);
     assert!(planned.status.success(), "{complaints}");
     assert!(said.starts_with("12 tensors"), "{said}");
     for format in ["Q6_K", "Q8_0", "Q5_K"] {
@@ -111,7 +111,7 @@ fn a_recipe_makes_the_file_its_plan_says() {
     }
 
     let made = tenspile(&["make", &recipe, &model, &out, "--meta", "general.name=A small mix"]);
-    let (said, complaints) = text(&made);
+    let (said, complaints) = text_of(&made);
     assert!(made.status.success(), "{complaints}");
     assert_eq!(complaints, "", "nothing on standard error where it is no terminal");
     assert!(said.contains("12 tensors") && said.contains("Q8_0 1") && said.contains("Q5_K 1"), "{said}");
@@ -119,6 +119,22 @@ fn a_recipe_makes_the_file_its_plan_says() {
     assert!(file.starts_with(b"GGUF"));
     assert!(file.windows(11).any(|w| w == b"A small mix"), "the name given is in the header");
     assert!(!Path::new(&format!("{out}.partial")).exists());
+}
+
+#[test]
+fn a_line_that_names_nothing_is_said() {
+    let folder = Folder::new("idle");
+    let (model, recipe) = (folder.at("model"), folder.at("mix.recipe"));
+    small_model(Path::new(&model));
+    // A name no tensor has, a block the model has not, and rules that are used (one of them never first to match).
+    let text =
+        "default = Q6_K\nattn_vv = Q5_K\nffn_up @ 0,7 = Q5_K\nffn_down @ 7 = Q5_K # no such block\nffn_up = Q8_0\n";
+    std::fs::write(&recipe, text).unwrap();
+    let planned = tenspile(&["plan", &recipe, &model]);
+    let (_, complaints) = text_of(&planned);
+    assert!(planned.status.success(), "{complaints}");
+    let said: Vec<&str> = complaints.lines().filter_map(|l| l.split("recipe: ").nth(1)).collect();
+    assert_eq!(said, ["attn_vv = Q5_K", "ffn_down @ 7 = Q5_K"], "{complaints}");
 }
 
 #[test]
@@ -133,7 +149,7 @@ fn what_cannot_be_made_is_refused_and_leaves_nothing() {
         (["make", "Q6_K", "no-such-folder", &out], "neither a model folder"),
     ] {
         let refused = tenspile(&arguments);
-        let (_, complaints) = text(&refused);
+        let (_, complaints) = text_of(&refused);
         assert!(!refused.status.success(), "{arguments:?}");
         assert!(complaints.contains(reason), "{arguments:?}: {complaints}");
         assert!(!Path::new(&out).exists(), "{arguments:?}");

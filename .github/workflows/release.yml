@@ -1,7 +1,11 @@
 # Each version tag pushed here (v0.1.0) is released: the program built once for each platform, tried there on a very small
 # model (tests/make.rs), and a GitHub Release made of those same builds (titled "tenspile <version>", its text that
-# version's section of CHANGELOG.md), with an archive for each platform: the binary, the licences, the README. SHA256SUMS
-# and a build attestation of every file go with them.
+# version's section of CHANGELOG.md), with an archive for each platform: the binary, the licences, the README.
+#
+# On Linux the same binary is also packaged as a .deb and an .rpm (packaging/), and each package is installed and tried in a
+# container of each distribution the package repository serves before anything is released. The Release carries SHA256SUMS
+# and a build attestation of every file: the package repository (packages.goldnode.org) publishes a release's packages only
+# when both check out, so the packages it serves are these, built here.
 #
 # The crate itself goes to crates.io from the maintainers' tools (`cargo install tenspile`), not from here. Nothing is
 # released unless every platform's build ran. A tag whose push made no run can be released by hand: Actions, "release",
@@ -33,8 +37,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, target: x86_64, key: linux-x64, manylinux: auto }
-          - { os: ubuntu-24.04-arm, target: aarch64, key: linux-arm64, manylinux: auto }
+          # deb: the packages' architecture; nfpm and nfpm_sha256: the nFPM build for this runner, and its checksum
+          - os: ubuntu-latest
+            target: x86_64
+            key: linux-x64
+            manylinux: auto
+            deb: amd64
+            nfpm: Linux_x86_64
+            nfpm_sha256: 6d7f9a28b2f397934403950fcbba83f598b08d02edbe79a0815b3b4897341750
+          - os: ubuntu-24.04-arm
+            target: aarch64
+            key: linux-arm64
+            manylinux: auto
+            deb: arm64
+            nfpm: Linux_arm64
+            nfpm_sha256: a9a75213763783b7669719e505474c748c5ad7dc66591a195619deb50f85c2f4
           - { os: macos-latest, target: aarch64, key: darwin-arm64 }
           - { os: windows-latest, target: x64, key: win32-x64 }
     runs-on: ${{ matrix.os }}
@@ -104,12 +121,63 @@ jobs:
             pack darwin-x64 bin-darwin-x64
           fi
           ls archives
+      - name: nFPM, for the Linux packages
+        if: runner.os == 'Linux'
+        env:
+          NFPM_VERSION: "2.48.0"
+          ASSET: nfpm_2.48.0_${{ matrix.nfpm }}.tar.gz
+          SHA256: ${{ matrix.nfpm_sha256 }}
+        run: |
+          curl -fsSLO "https://github.com/goreleaser/nfpm/releases/download/v$NFPM_VERSION/$ASSET"
+          echo "$SHA256  $ASSET" | sha256sum -c -
+          tar -xzf "$ASSET" -C "$RUNNER_TEMP" nfpm
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          rm "$ASSET"
+      - name: the Linux packages, of the archive's binary
+        if: runner.os == 'Linux'
+        run: bash packaging/package.sh ${{ matrix.deb }} bin/tenspile archives
       - uses: actions/upload-artifact@v4
         with:
           name: archive-${{ matrix.key }}
           path: archives
-  release:
+  smoke:
+    name: install on ${{ matrix.image }} (${{ matrix.os }})
     needs: [build]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        image:
+          - debian:12
+          - debian:13
+          - ubuntu:22.04
+          - ubuntu:24.04
+          - ubuntu:26.04
+          - registry.access.redhat.com/ubi8/ubi
+          - registry.access.redhat.com/ubi9/ubi
+          - registry.access.redhat.com/ubi10/ubi
+          - fedora:latest
+          - opensuse/leap:16.0
+          - opensuse/tumbleweed:latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "archive-linux-*"
+          path: dist
+          merge-multiple: true
+      - name: a very small model
+        run: python3 tools/small_model.py small
+      - name: install and run
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: docker run --rm -v "$PWD:/src:ro" -w /src "$IMAGE" sh packaging/smoke-test.sh dist small
+  release:
+    needs: [build, smoke]
     if: github.event_name == 'push' || inputs.publish
     runs-on: ubuntu-latest
     timeout-minutes: 10

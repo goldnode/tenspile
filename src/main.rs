@@ -33,7 +33,7 @@ use clap::{Parser, Subcommand};
 use tenslib::canonical::{ArrayValue, TypedValue};
 use tenslib::convert::imatrix::ImportanceMatrix;
 use tenslib::convert::presets::requires_imatrix;
-use tenslib::convert::{Recipe, Source, TypePlan};
+use tenslib::convert::{Choice, Recipe, Source, TypePlan};
 use tenslib::dtype::DTypeId;
 use tenslib::hub::{self, Environment, Hub, HubRef, Located, Progress};
 
@@ -107,6 +107,30 @@ type Failure = String;
 /// Writes `text` to standard output. A reader that has closed it (`tenspile plan ... | head -1`) has what it wanted.
 fn say(text: &str) {
     let _ = std::io::stdout().write_all(text.as_bytes());
+}
+
+/// The lines of the recipe at `path` that name none of the model's tensors `choices`: a part's name written wrong gives
+/// no error, and its tensors get the default.
+fn idle_rules(path: &Path, choices: &[Choice]) -> Vec<String> {
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let rules = text.lines().map(|l| l.split('#').next().unwrap_or("").trim());
+    rules
+        .filter(|rule| {
+            let Some((part, _)) = rule.rsplit_once('=') else { return false };
+            // The rule by itself, with a format of its own, against a default of another: whether it gives any tensor its.
+            let alone = Recipe::parse(&format!("default = F32\n{part} = F16"));
+            !matches!(part.trim(), "default" | "file_type")
+                && alone.is_ok_and(|r| !choices.iter().any(|c| r.format_for(&c.name, &c.shape) == DTypeId::Float16))
+        })
+        .map(str::to_string)
+        .collect()
+}
+
+/// Says which of a recipe's lines name none of the model's tensors, if any.
+fn warn_of_idle_rules(path: &Path, choices: &[Choice]) {
+    for rule in idle_rules(path, choices) {
+        eprintln!("warning: no part of this model has the name and blocks of this line of the recipe: {rule}");
+    }
 }
 
 /// The recipe at `path`; or, where there is no such file and `path` is a format's name, that format for every tensor.
@@ -212,7 +236,9 @@ fn make(a: &MakeArgs) -> Result<(), Failure> {
     // How far it is: the values of the tensors begun, by the checkpoint's names, out of those of every weight matrix. A
     // mixture's experts are one tensor of the file, counted at the first of them.
     let mut sizes: HashMap<String, u64> = HashMap::new();
-    for c in source.choices().map_err(|e| e.to_string())? {
+    let choices = source.choices().map_err(|e| e.to_string())?;
+    warn_of_idle_rules(&a.recipe, &choices);
+    for c in choices {
         *sizes.entry(c.origin.unwrap_or_default()).or_default() += c.shape.iter().product::<u64>();
     }
     let all = sizes.values().sum::<u64>().max(1);
@@ -256,7 +282,9 @@ fn plan(a: &PlanArgs) -> Result<(), Failure> {
     let folder = model_folder(&a.model)?;
     let choose = |name: &str, shape: &[u64], _: DTypeId| recipe.format_for(name, shape);
     let plan = TypePlan::Each { choose: &choose, file_type: recipe.file_type() };
-    let planned = tenslib::convert::plan_file(&folder, &plan).map_err(|e| e.to_string())?;
+    let source = Source::open(&folder).map_err(|e| e.to_string())?;
+    warn_of_idle_rules(&a.recipe, &source.choices().map_err(|e| e.to_string())?);
+    let planned = source.plan(&plan).map_err(|e| e.to_string())?;
     // Each format's tensors and bytes, and the tensors whose format needs an importance matrix.
     let mut counts: Vec<(&str, usize, u64)> = Vec::new();
     let mut need_matrix = 0;

@@ -1,6 +1,6 @@
 [package]
 name = "tenspile"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.99"
 description = "Makes GGUF model files from Hugging Face models, with each tensor's number format chosen by a recipe."
@@ -10,7 +10,7 @@ repository = "https://github.com/goldnode/tenspile"
 keywords = ["gguf", "quantization", "llm", "safetensors", "converter"]
 categories = ["command-line-utilities", "science"]
 readme = "README.md"
-exclude = ["/pyproject.toml", "/tools"]
+exclude = ["/packaging", "/pyproject.toml", "/tools"]
 
 [dependencies]
 # The converter, the recipes and the importance matrix files (its convert module), and downloads from Hugging Face (hub).

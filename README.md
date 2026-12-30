@@ -17,6 +17,9 @@ more than others, so a good mix can be smaller and closer to the original at the
 Download the file for your system from the [releases page](https://github.com/goldnode/tenspile/releases), unpack it, and put `tenspile`
 somewhere on your PATH. There are builds for Linux, Windows and Macs.
 
+On Linux you can also use apt, dnf or zypper, so it's updated with the rest of your system. Add the repository as
+[packages.goldnode.org](https://packages.goldnode.org/) shows, and install `tenspile`.
+
 Or build it with [Rust](https://rustup.rs):
 
 ```bash
@@ -53,7 +56,7 @@ tenspile make mix.recipe google/gemma-4-E2B-it mix.gguf
 ```
 
 A few formats need rows of a certain length. Where a tensor's rows don't fit, the nearest format that does is used, and `plan` shows you
-what you'll really get. A line `file_type = Q4_K_M` sets what other programs show as the file's type.
+what you'll really get. It also warns you about a line that doesn't match anything, which is usually a typing mistake. A line `file_type = Q4_K_M` sets what other programs show as the file's type.
 
 ## Importance matrices
 
