@@ -1,0 +1,29 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH tenspile-plan 1  tenspile "tenspile manual"
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH NAME
+tenspile\-plan \- Show what a recipe gives a model: each format\*(Aqs tensors and share of the bytes, and whether a matrix is needed. Nothing is written
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH SYNOPSIS
+\fBtenspile plan\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIRECIPE\fR> <\fIMODEL\fR> 
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH DESCRIPTION
+Show what a recipe gives a model: each format\*(Aqs tensors and share of the bytes, and whether a matrix is needed. Nothing is written
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+<\fIRECIPE\fR>
+The recipe file, or a format\*(Aqs name
+.TP
+<\fIMODEL\fR>
+The original model: its folder, or its name on Hugging Face, which is downloaded the first time
+.SH "SEE ALSO"
+The guide, with examples: https://github.com/goldnode/tenspile

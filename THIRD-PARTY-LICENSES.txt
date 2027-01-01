@@ -3179,7 +3179,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ====================================================================================================
-tenschat 0.5.1
+tenschat 0.5.2
 licence: MIT OR Apache-2.0
 https://github.com/tenslib/tenschat
 ====================================================================================================
@@ -3440,7 +3440,7 @@ SOFTWARE.
 ```
 
 ====================================================================================================
-tenslib 0.6.4
+tenslib 0.6.7
 licence: MIT OR Apache-2.0
 https://github.com/tenslib/tenslib
 ====================================================================================================
@@ -3528,7 +3528,7 @@ a directory gives the hyperparameters transformers would. The code is this libra
 files it follows. The Apache License 2.0 is in LICENSE-APACHE.
 
 ====================================================================================================
-tensmath 0.2.0
+tensmath 0.2.2
 licence: MIT OR Apache-2.0
 https://github.com/tensmath/tensmath
 ====================================================================================================

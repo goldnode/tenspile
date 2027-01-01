@@ -57,14 +57,14 @@ else
 fi
 
 # The package's own list of files, not the disk: some images are set up to leave documentation out when installing.
-for file in usr/bin/tenspile usr/share/doc/tenspile/README.md $licences; do
+for file in usr/bin/tenspile usr/share/man/man1/tenspile.1.gz usr/share/doc/tenspile/README.md $licences; do
     case $listing in
         *"$file"*) ;;
         *) fail "$pkg does not hold $file" ;;
     esac
 done
 
-expected="tenspile $version (goldnode)"
+expected="tenspile $version"
 actual=$(tenspile --version | head -n 1)
 [ "$actual" = "$expected" ] || fail "tenspile --version said '$actual', expected '$expected'"
 

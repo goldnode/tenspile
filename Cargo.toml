@@ -1,6 +1,6 @@
 [package]
 name = "tenspile"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.99"
 description = "Makes GGUF model files from Hugging Face models, with each tensor's number format chosen by a recipe."
@@ -14,13 +14,15 @@ exclude = ["/packaging", "/pyproject.toml", "/tools"]
 
 [dependencies]
 # The converter, the recipes and the importance matrix files (its convert module), and downloads from Hugging Face (hub).
-tenslib = { version = "0.6.4", features = ["hub"] }
+tenslib = { version = "0.6.7", features = ["hub"] }
 # The command line.
 clap = { version = "4", features = ["derive", "wrap_help"] }
 
 [dev-dependencies]
 # What cargo metadata prints (tests/third_party.rs).
 serde_json = "1"
+# The manual pages, from the command line's own help (the test in src/main.rs that writes and checks man/).
+clap_mangen = "0.3"
 
 [lints.rust]
 missing_docs = "deny"

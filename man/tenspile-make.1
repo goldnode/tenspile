@@ -1,0 +1,40 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH tenspile-make 1  tenspile "tenspile manual"
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH NAME
+tenspile\-make \- Make a GGUF file from a model by a recipe
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH SYNOPSIS
+\fBtenspile make\fR [\fB\-\-imatrix\fR] [\fB\-\-meta\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIRECIPE\fR> <\fIMODEL\fR> <\fIOUTPUT\fR> 
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH DESCRIPTION
+Make a GGUF file from a model by a recipe.
+.PP
+The file is written to OUT.partial and renamed when complete, so an interrupted run leaves nothing that looks whole. A tensor whose format needs an importance matrix and has no entry in the one given is refused before anything is written.
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH OPTIONS
+.TP
+\fB\-\-imatrix\fR \fI<IMATRIX>\fR
+An importance matrix (llama\-imatrix\*(Aqs file, GGUF or .dat), for the formats that use one; IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S and IQ3_XXS need it
+.TP
+\fB\-\-meta\fR \fI<KEY=VALUE>\fR
+A descriptive key for the file\*(Aqs header, as KEY=VALUE: general.* keys only (general.name, general.license, general.license.link, general.size_label, general.base_model.0.name, ...). VALUE is text; `u32:N` gives a number (general.base_model.count=u32:1), `f32:X` one with decimals (general.sampling.temp=f32:0.7), and `list:A,B` a list of texts (general.tags=list:chat,vision). Repeatable
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIRECIPE\fR>
+The recipe file: which format each kind of tensor gets. Or a format\*(Aqs name (Q6_K), for all of them
+.TP
+<\fIMODEL\fR>
+The original model: its folder (config.json, the safetensors files and the tokenizer\*(Aqs files), or its name on Hugging Face (google/gemma\-4\-E2B\-it, with @REVISION for one version of it), which is downloaded the first time
+.TP
+<\fIOUTPUT\fR>
+The GGUF file to write
+.SH "SEE ALSO"
+The guide, with examples: https://github.com/goldnode/tenspile

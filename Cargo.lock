@@ -201,6 +201,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
+name = "clap_mangen"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a3b6a8907b1723f211693e27b9af5899b86a9512ef5b08bd4a15b6bceb30da6d"
+dependencies = [
+ "clap",
+ "roff",
+]
+
+[[package]]
 name = "colorchoice"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -632,6 +642,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "roff"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "323c417e1d9665a65b263ec744ba09030cfb277e9daa0b018a4ab62e57bc8189"
+
+[[package]]
 name = "rustix"
 version = "1.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -806,9 +822,9 @@ dependencies = [
 
 [[package]]
 name = "tenschat"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0f4fb0234b3e38a0a24ba01b16e85a2e9e1cb4b15abc00fb26cb4b832241a0d6"
+checksum = "54b00c2e102440002ea6eb6c821a7e9ef6f22ce2fe1dbd7519b58c01f692b863"
 dependencies = [
  "chrono",
  "minijinja",
@@ -844,9 +860,9 @@ dependencies = [
 
 [[package]]
 name = "tenslib"
-version = "0.6.4"
+version = "0.6.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f8eb3511cb4cc9eebaa0f794be40c1546f4cdf69a18ae899511b3939326fcc3e"
+checksum = "72e3b46c06cd4ecf6e501e7ff655262b3fb0c83f952a532c66430810e6d765e4"
 dependencies = [
  "fancy-regex",
  "half",
@@ -869,9 +885,9 @@ dependencies = [
 
 [[package]]
 name = "tensmath"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "642c8451c68bc730f7696d397c40b16b5c05d1880b96e8d7ffa442c45aec83bb"
+checksum = "a6901ddd13901b9395cda8e17817d7444f98b734404d3152271ff9140a3e9acd"
 dependencies = [
  "half",
  "libc",
@@ -891,9 +907,10 @@ dependencies = [
 
 [[package]]
 name = "tenspile"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "clap",
+ "clap_mangen",
  "serde_json",
  "tenslib",
 ]

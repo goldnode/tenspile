@@ -214,8 +214,13 @@ jobs:
             exit 1
           fi
           ls files
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" files/* --clobber
+          # A release that has all its files keeps them: people have downloaded them, and a second build's checksums differ.
+          if have=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2> /dev/null); then
+            if ls files | grep -vxFf <(printf '%s\n' "$have"); then
+              gh release upload "$TAG" files/* --clobber
+            else
+              echo "$TAG has every file already: nothing is replaced"
+            fi
           else
             gh release create "$TAG" --verify-tag --title "tenspile $version" --notes-file "$RUNNER_TEMP/notes.md" files/*
           fi

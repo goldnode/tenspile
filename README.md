@@ -67,7 +67,11 @@ tenspile make mix.recipe google/gemma-4-E2B-it mix.gguf --imatrix imatrix.gguf
 ```
 
 tenspile uses them but doesn't make them. You can make one with llama.cpp's `llama-imatrix`, or use one that somebody has published for that
-model. IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S and IQ3_XXS can't be made without one.
+model. IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S and IQ3_XXS can't be made without one, and Q2_0 isn't much use without one.
+
+Some of the importance matrices [goldnode](https://huggingface.co/goldnode) publishes hold something extra: which of a model's inputs tend to move together. With that, tenspile
+rounds each number in IQ4_NL and Q2_0 to make up for the errors it has already made in the row, so that they cancel out when the model runs. There's nothing to
+switch on. The files come out closer to the original at the same size, and it's no slower. Other programs just ignore the extra part.
 
 ## Models
 

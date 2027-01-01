@@ -39,7 +39,7 @@ use tenslib::hub::{self, Environment, Hub, HubRef, Located, Progress};
 
 /// Makes GGUF model files from Hugging Face models by recipe.
 #[derive(Parser)]
-#[command(name = "tenspile", version = concat!(env!("CARGO_PKG_VERSION"), " (goldnode)"), about)]
+#[command(name = "tenspile", version, about)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -73,7 +73,8 @@ struct MakeArgs {
     imatrix: Option<PathBuf>,
     /// A descriptive key for the file's header, as KEY=VALUE: general.* keys only (general.name, general.license,
     /// general.license.link, general.size_label, general.base_model.0.name, ...). VALUE is text; `u32:N` gives a
-    /// number (general.base_model.count=u32:1), and `list:A,B` a list of texts (general.tags=list:chat,vision).
+    /// number (general.base_model.count=u32:1), `f32:X` one with decimals (general.sampling.temp=f32:0.7), and `list:A,B` a
+    /// list of texts (general.tags=list:chat,vision).
     /// Repeatable.
     #[arg(long = "meta", value_name = "KEY=VALUE")]
     meta: Vec<String>,
@@ -261,14 +262,24 @@ fn make(a: &MakeArgs) -> Result<(), Failure> {
         done.bytes,
         started.elapsed().as_secs_f64()
     ));
+    if done.corrected > 0 {
+        say(&format!(
+            "{} tensors written so that their errors cancel, by the importance matrix's directions\n",
+            done.corrected
+        ));
+    }
     Ok(())
 }
 
-/// A `--meta KEY=VALUE` as the key and its value: text, a number for `u32:N`, a list of texts for `list:A,B`.
+/// A `--meta KEY=VALUE` as the key and its value: text, a number for `u32:N` and `f32:X`, a list of texts for `list:A,B`.
 fn meta_key(m: &str) -> Result<(String, TypedValue), Failure> {
     let (key, value) = m.split_once('=').ok_or_else(|| format!("--meta {m}: expected KEY=VALUE"))?;
     let value = if let Some(n) = value.strip_prefix("u32:") {
         TypedValue::U32(n.parse().map_err(|_| format!("--meta {m}: {n} is not a whole number"))?)
+    } else if let Some(x) = value.strip_prefix("f32:") {
+        let x: f32 =
+            x.parse().ok().filter(|x: &f32| x.is_finite()).ok_or_else(|| format!("--meta {m}: {x} is not a number"))?;
+        TypedValue::F32(x)
     } else if let Some(texts) = value.strip_prefix("list:") {
         TypedValue::Array(ArrayValue::String(texts.split(',').map(|t| t.trim().to_string()).collect()))
     } else {
@@ -326,12 +337,82 @@ mod tests {
         Cli::command().debug_assert();
     }
 
+    /// man/ holds the manual pages the Linux packages install (`man tenspile`, `man tenspile-make`), made from the text of `--help`;
+    /// `TENSPILE_WRITE_MAN=1 cargo test manual_pages` writes them. Without the version, so that they change only when the help
+    /// does.
+    #[test]
+    fn the_manual_pages_are_those_of_the_command_line() {
+        fn page(command: &clap::Command, name: &str, pages: &mut Vec<(String, Vec<u8>)>) {
+            let titled = command.clone().name(&*name.to_string().leak()).bin_name(name.replace('-', " "));
+            let man = |c: clap::Command| clap_mangen::Man::new(c).source("tenspile").manual("tenspile manual");
+            let mut text = Vec::new();
+            man(titled.clone()).render_title(&mut text).unwrap();
+            man(titled.clone()).render_name_section(&mut text).unwrap();
+            // Below, a text whose second paragraph says its first again, and more, begins with the second.
+            let once = |text: String| match text.split_once("\n\n") {
+                Some((first, rest)) if first.split([' ', ':']).take(2).eq(rest.split([' ', ':']).take(2)) => {
+                    rest.to_string()
+                }
+                _ => text,
+            };
+            let titled = match titled.get_long_about().map(|t| once(t.to_string())) {
+                Some(text) => titled.about(text).long_about(None::<&str>),
+                None => titled,
+            };
+            let man = man(titled.mut_args(|a| match a.get_long_help().map(|t| once(t.to_string())) {
+                Some(text) => a.help(text).long_help(None::<&str>),
+                None => a,
+            }));
+            man.render_synopsis_section(&mut text).unwrap();
+            man.render_description_section(&mut text).unwrap();
+            man.render_options_section(&mut text).unwrap();
+            if command.get_subcommands().any(|s| !s.is_hide_set()) {
+                man.render_subcommands_section(&mut text).unwrap();
+            }
+            text.extend(b".SH \"SEE ALSO\"\nThe guide, with examples: https://github.com/goldnode/tenspile\n");
+            pages.push((format!("{name}.1"), text));
+            for sub in command.get_subcommands().filter(|s| !s.is_hide_set() && s.get_name() != "help") {
+                page(sub, &format!("{name}-{}", sub.get_name()), pages);
+            }
+        }
+        let mut command = Cli::command();
+        command.build();
+        let mut pages = Vec::new();
+        page(&command, "tenspile", &mut pages);
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("man");
+        if std::env::var_os("TENSPILE_WRITE_MAN").is_some() {
+            std::fs::create_dir_all(&folder).unwrap();
+            for (name, text) in &pages {
+                std::fs::write(folder.join(name), text).unwrap();
+            }
+        }
+        let mut there: Vec<String> =
+            std::fs::read_dir(&folder).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap()).collect();
+        let mut wanted: Vec<String> = pages.iter().map(|(name, _)| name.clone()).collect();
+        there.sort();
+        wanted.sort();
+        assert_eq!(there, wanted, "man/ holds a page for each command, and no other");
+        for (name, text) in &pages {
+            // A checkout on Windows may have other line ends.
+            let found = std::fs::read_to_string(folder.join(name)).unwrap().replace("\r\n", "\n");
+            assert!(
+                found.as_bytes() == text,
+                "man/{name} is not what the command line says: run TENSPILE_WRITE_MAN=1 cargo test manual_pages, and \
+                 commit man/"
+            );
+        }
+    }
+
     #[test]
     fn details_are_texts_numbers_and_lists() {
         assert_eq!(meta_key("general.name=A = B").unwrap().1, TypedValue::String("A = B".into()));
         assert_eq!(meta_key("general.base_model.count=u32:1").unwrap().1, TypedValue::U32(1));
         let tags = TypedValue::Array(ArrayValue::String(vec!["chat".into(), "vision".into()]));
         assert_eq!(meta_key("general.tags=list:chat, vision").unwrap().1, tags);
+        assert_eq!(meta_key("general.sampling.temp=f32:0.7").unwrap().1, TypedValue::F32(0.7));
+        assert!(
+            meta_key("general.sampling.temp=f32:warm").is_err() && meta_key("general.sampling.temp=f32:inf").is_err()
+        );
         assert!(meta_key("general.name").is_err() && meta_key("general.base_model.count=u32:one").is_err());
     }
 
